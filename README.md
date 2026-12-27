@@ -4,7 +4,6 @@ Video için: Chess.com bot oyunlarında Stockfish 19'un en iyi hamlesini tahtada
 
 - **Yalnız** `chess.com/play/computer` (bot) sayfasında çalışır; canlı oyun, bulmaca, analiz sayfalarında hiç yüklenmez.
 - Motor: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19, lite tek iş parçacıklı WASM (GPL-3.0, ücretsiz). Tamamen yerelde çalışır, internete bir şey göndermez.
-- Eklenti paylaşılmayacak (16.12 kararı).
 
 ## Kurulum
 1. Chrome'da `chrome://extensions` aç.
