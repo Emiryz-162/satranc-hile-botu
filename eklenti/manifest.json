@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Satranç Koçu",
+  "version": "1.0.0",
+  "description": "Chess.com tahtasında Stockfish'in önerdiği en iyi hamleyi okla gösterir.",
+  "permissions": ["offscreen", "storage"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/play/computer*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "icons": { "128": "icon.png" }
+}
