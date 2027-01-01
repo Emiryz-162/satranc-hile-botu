@@ -1,14 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Satranç Koçu",
-  "version": "2.0.0",
+  "version": "2.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyBONZWL/dn1OVWRRDccYOGuL90mWPduH1twREiUHLr3+L7xR7ZjJew1nNz4mtwhPV2+TBCHbeLfP/Sf1eDXOxM5nnGaAc8M+Pc9KWjiLSsiGkGdlBS/S458HLHlBiDwY1a9/MBHc8wzcwrD6GXPYVtUd4VwAFZmZFjdARx7mEKGLPkZRloWRazyJ/VGPGIC1Ri8lWtI3dLeSD/Z6dZmFhTfqjW81ETpTG1Nl3Qz01KWH9h2R/nbRvtkVG42paeCMwJpBuDJww+1twGfI0G25TCKJCqkDgOqduE4IKjnyOL3PSxx5iOUN1XBt1e3ip4+NnIYlC5Git+TDmFj2YLR/hQIDAQAB",
   "description": "Chess.com'da botlara ve eğitmenlere karşı Stockfish'in ya da yerli motor Devre'nin önerdiği hamleyi okla gösterir.",
   "permissions": [
     "offscreen",
-    "storage"
-  ],
-  "host_permissions": [
-    "http://127.0.0.1:8765/*"
+    "storage",
+    "nativeMessaging"
   ],
   "background": {
     "service_worker": "background.js"

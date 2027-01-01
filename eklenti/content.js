@@ -190,9 +190,9 @@
     window.addEventListener('keydown', (e) => {
       if (e.altKey && e.code === 'KeyK') { settings.enabled = !settings.enabled; panel.ciz(); kaydet(); clearArrows(); if (!settings.enabled) panel.yaz('Oklar kapalı'); yenile(); }
     });
-    // Devre sonradan açılırsa uyarı kendiliğinden kalksın.
+    // Devre sonradan kurulursa uyarı kendiliğinden kalksın.
     setInterval(async () => {
-      if (!devreKapali || settings.motor !== 'devre' || document.hidden || !isBotPage()) return;
+      if (devreKapali !== 'kur' || settings.motor !== 'devre' || document.hidden || !isBotPage()) return;
       const r = await chrome.runtime.sendMessage({ type: 'devre-durum' }).catch(() => null);
       if (r && !r.kapali) yenile();
     }, 3000);
@@ -237,7 +237,7 @@
       panel.yaz('Sayfayı yenile (F5)'); return;
     }
     if (id !== reqId || !settings.enabled) return; // pozisyon değişti, eski sonuç
-    devreKapali = !!(res && res.kapali);
+    devreKapali = (res && res.kapali) || false;
     panel.kapali(devreKapali);
     if (devreKapali) return;
     if (!res || res.error) { panel.yaz('Motor cevap vermedi'); return; }

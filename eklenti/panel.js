@@ -29,7 +29,7 @@ function skPanel(ayar, olay) {
     .puan{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
     .puan b{font-weight:600;min-width:58px;text-align:right}
     .cubuk{height:10px;border-radius:5px;background:#0c0d0e;overflow:hidden}.cubuk i{display:block;height:100%;width:50%;background:#f4f4f1;transition:width .3s}
-    .uyari{background:var(--alt);border-radius:10px;padding:11px 12px;display:grid;gap:9px;font-size:13.5px}.uyari button{justify-self:start;background:var(--ust);border-radius:7px;padding:5px 11px;font-weight:600}
+    .uyari{background:var(--alt);border-radius:10px;padding:11px 12px;display:grid;gap:9px;font-size:13.5px}.uyari ol{padding-left:20px;display:grid;gap:4px}.uyari button{justify-self:start;background:var(--ust);border-radius:7px;padding:5px 11px;font-weight:600}
     .ayar{display:grid;gap:9px;padding-top:12px;border-top:1px solid var(--ust)}
     .ayar label{display:flex;justify-content:space-between;align-items:center;gap:10px}
     .ayar select:disabled{opacity:.5;cursor:default}.ayar select{background:var(--alt);padding:5px 8px;border-radius:7px}.ayar option{background:var(--alt)}
@@ -48,7 +48,7 @@ function skPanel(ayar, olay) {
       <div class="sec" role="radiogroup" aria-label="Motor"><button role="radio" data-m="stockfish">Stockfish</button><button role="radio" data-m="devre">Devre</button></div>
       <div class="hamle sessiz" id="hamle">Bekleniyor</div>
       <div class="puan" id="puan"><div class="cubuk"><i></i></div><b>0,00</b></div>
-      <div class="uyari" id="uyari" hidden><div>Devre kapalı. İndirdiğin <b>devre</b> klasöründeki <b>DEVRE-BASLAT.bat</b> dosyasına çift tıkla, açılan pencereyi kapatma.</div><button id="tekrar">Yeniden dene</button></div>
+      <div class="uyari" id="uyari" hidden><b id="baslik"></b><ol><li>İndirdiğin klasörde <b>devre</b> klasörünü aç.</li><li><b>DEVRE-KUR</b> dosyasına çift tıkla.</li><li>"KURULUM BİTTİ" yazınca buraya dön.</li></ol><div id="ek"></div><button id="tekrar">Yeniden dene</button></div>
       <div class="ayar" id="ayar" hidden>
         <label>Okları göster <input type="checkbox" id="acik"></label>
         <label>Yalnız benim sıramda <input type="checkbox" id="benim"></label>
@@ -111,6 +111,12 @@ function skPanel(ayar, olay) {
     yaz(metin) { const h = $('#hamle'); h.className = 'hamle sessiz'; h.textContent = metin; },
     hamle(uci) { const h = $('#hamle'); h.className = 'hamle'; h.innerHTML = `${uci.slice(0, 2)}${OK}${uci.slice(2, 4)}${{ q: ' vezir', r: ' kale', b: ' fil', n: ' at' }[uci[4]] || ''}`; },
     puan(metin, yuzde) { $('#puan b').textContent = metin; $('#puan i').style.width = `${yuzde}%`; },
-    kapali(k) { $('#uyari').hidden = !k; $('#hamle').hidden = $('#puan').hidden = k; sigdir(); }
+    // k: false, 'kur' (hiç kurulmamış) ya da 'bozuk' (kurulmuş ama açılamadı)
+    kapali(k) {
+      $('#uyari').hidden = !k; $('#hamle').hidden = $('#puan').hidden = !!k;
+      $('#baslik').textContent = k === 'bozuk' ? 'Devre açılamadı, yeniden kur' : 'Devre için tek seferlik kurulum';
+      $('#ek').textContent = k === 'bozuk' ? 'Kurulumdan sonra aşağıdaki düğmeye bas. Bu sırada Stockfish ile oynayabilirsin.' : 'Bir daha yapman gerekmez. Yalnız Windows. İstemezsen yukarıdan Stockfish seç.';
+      sigdir();
+    }
   };
 }
