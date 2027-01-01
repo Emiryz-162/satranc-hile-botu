@@ -1,0 +1,7 @@
+# İndirilen motor ve yerel dosyalar
+devre/motor/
+maclar/
+arena/
+eklenti-devre/
+devre/kopru.py
+__pycache__/

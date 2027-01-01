@@ -1,10 +1,10 @@
-// Satranç Koçu: chess.com bot sayfasında tahtayı okur, Stockfish'e sorar, en iyi hamleyi okla çizer.
+// Satranç Koçu: chess.com'un bot ve eğitmen sayfasında tahtayı okur, seçilen motora sorar, en iyi hamleyi okla çizer.
 (() => {
-  // Güvenlik kilidi: yalnız bot sayfası. Canlı oyun, bulmaca vb. sayfalarda hiçbir şey yapma.
-  const isBotPage = () => location.hostname === 'www.chess.com' && location.pathname.startsWith('/play/computer');
+  // Güvenlik kilidi: yalnız bot ve eğitmen sayfası. Canlı oyun, bulmaca vb. sayfalarda hiçbir şey yapma.
+  const isBotPage = () => location.hostname === 'www.chess.com' && /^\/play\/(computer|coach)(\/|$)/.test(location.pathname);
   if (!isBotPage()) return;
 
-  const settings = { enabled: true, movetime: 1000, multipv: 1, onlyMyTurn: true };
+  const settings = { motor: 'stockfish', enabled: true, movetime: 1000, multipv: 1, onlyMyTurn: true, kucuk: false, yer: null };
   const PIECE_FEN = { wp: 'P', wn: 'N', wb: 'B', wr: 'R', wq: 'Q', wk: 'K', bp: 'p', bn: 'n', bb: 'b', br: 'r', bq: 'q', bk: 'k' };
 
   let lastKey = '';
@@ -12,6 +12,7 @@
   let overlay = null;
   let panel = null;
   let debounceTimer = null;
+  let devreKapali = false;
 
   // ---------- Tahtayı okuma ----------
   const getBoard = () => document.querySelector('wc-chess-board#board-play-computer') || document.querySelector('wc-chess-board');
@@ -107,7 +108,7 @@
     overlay.setAttribute('viewBox', '0 0 100 100');
     overlay.classList.add('sk-overlay');
     overlay.innerHTML = `<defs>
-      <marker id="sk-head-0" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2ecc71"/></marker>
+      <marker id="sk-head-0" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path class="sk-ana" d="M0,0 L10,5 L0,10 z"/></marker>
       <marker id="sk-head-1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f1c40f"/></marker>
       <marker id="sk-head-2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e67e22"/></marker>
     </defs><g class="sk-arrows"></g>`;
@@ -123,12 +124,15 @@
     return [x * 12.5 + 6.25, y * 12.5 + 6.25];
   }
 
-  const COLORS = ['#2ecc71', '#f1c40f', '#e67e22'];
+  // En iyi hamlenin oku motorun rengindedir: Stockfish yeşil, Devre turkuaz.
+  const COLORS = ['', '#f1c40f', '#e67e22'];
 
   function drawArrows(board, moves) {
     const svg = ensureOverlay(board);
     const g = svg.querySelector('.sk-arrows');
     g.innerHTML = '';
+    COLORS[0] = SK_MOTOR[settings.motor].renk;
+    svg.querySelector('.sk-ana').setAttribute('fill', COLORS[0]);
     const flipped = board.classList.contains('flipped');
     // En iyi hamle en üstte kalsın diye tersten çiz.
     moves.slice().reverse().forEach(({ uci, rank }) => {
@@ -169,81 +173,38 @@
   }
 
   // ---------- Panel ----------
+  const kaydet = () => chrome.storage.local.set({ sk: settings });
+  function yenile() { lastKey = ''; reqId++; schedule(); }
+
   function buildPanel() {
-    panel = document.createElement('div');
-    panel.className = 'sk-panel';
-    panel.innerHTML = `
-      <div class="sk-head"><span class="sk-title">♞ Satranç Koçu</span></div>
-      <div class="sk-eval"><div class="sk-eval-bar"><div class="sk-eval-fill"></div></div><span class="sk-eval-text">–</span></div>
-      <div class="sk-best">Bekleniyor…</div>
-      <div class="sk-row"><label><input type="checkbox" class="sk-on" checked> Açık</label>
-        <label><input type="checkbox" class="sk-my" checked> Yalnız benim sıramda</label></div>
-      <div class="sk-row"><label>Süre <select class="sk-time">
-        <option value="300">0,3 sn</option><option value="1000" selected>1 sn</option>
-        <option value="2000">2 sn</option><option value="4000">4 sn</option></select></label>
-        <label>Öneri <select class="sk-multi"><option value="1" selected>1</option><option value="3">3</option></select></label></div>
-      <div class="sk-foot">Alt+K: aç/kapat · Stockfish 19</div>`;
-    document.body.appendChild(panel);
-
-    const on = panel.querySelector('.sk-on');
-    const my = panel.querySelector('.sk-my');
-    const time = panel.querySelector('.sk-time');
-    const multi = panel.querySelector('.sk-multi');
-    on.checked = settings.enabled; my.checked = settings.onlyMyTurn;
-    time.value = String(settings.movetime); multi.value = String(settings.multipv);
-    const save = () => {
-      settings.enabled = on.checked; settings.onlyMyTurn = my.checked;
-      settings.movetime = Number(time.value); settings.multipv = Number(multi.value);
-      chrome.storage.local.set({ sk: settings });
-      panel.classList.toggle('sk-off', !settings.enabled);
-      lastKey = '';
-      if (!settings.enabled) { clearArrows(); setBest('Kapalı'); }
-      schedule();
-    };
-    [on, my, time, multi].forEach((el) => el.addEventListener('change', save));
-    panel.classList.toggle('sk-off', !settings.enabled);
-
-    // Sürükleyerek taşınabilir panel (kayıt için yer seçmek kolay olsun).
-    const head = panel.querySelector('.sk-head');
-    let drag = null;
-    head.addEventListener('mousedown', (e) => {
-      const r = panel.getBoundingClientRect();
-      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-      e.preventDefault();
+    panel = skPanel(settings, {
+      kaydet,
+      tekrar: yenile,
+      degisti() {
+        kaydet(); clearArrows();
+        if (settings.motor !== 'devre') panel.kapali(false);
+        if (!settings.enabled) panel.yaz('Oklar kapalı');
+        yenile();
+      }
     });
-    window.addEventListener('mousemove', (e) => {
-      if (!drag) return;
-      panel.style.left = `${e.clientX - drag.dx}px`; panel.style.top = `${e.clientY - drag.dy}px`;
-      panel.style.right = 'auto'; panel.style.bottom = 'auto';
-    });
-    window.addEventListener('mouseup', () => { drag = null; });
-
     window.addEventListener('keydown', (e) => {
-      if (e.altKey && (e.key === 'k' || e.key === 'K')) { on.checked = !on.checked; save(); }
+      if (e.altKey && e.code === 'KeyK') { settings.enabled = !settings.enabled; panel.ciz(); kaydet(); clearArrows(); if (!settings.enabled) panel.yaz('Oklar kapalı'); yenile(); }
     });
+    // Devre sonradan açılırsa uyarı kendiliğinden kalksın.
+    setInterval(async () => {
+      if (!devreKapali || settings.motor !== 'devre' || document.hidden || !isBotPage()) return;
+      const r = await chrome.runtime.sendMessage({ type: 'devre-durum' }).catch(() => null);
+      if (r && !r.kapali) yenile();
+    }, 3000);
   }
-
-  function setBest(text) { if (panel) panel.querySelector('.sk-best').textContent = text; }
 
   function setEval(line, stm) {
-    if (!panel || !line) return;
+    if (!line) return;
     // Motor puanı sıra kimdeyse onun açısından; beyaz açısına çevir.
-    const sign = stm === 'w' ? 1 : -1;
-    let text, pct;
-    if (line.scoreType === 'mate') {
-      const m = line.score * sign;
-      text = m === 0 ? 'Mat' : `M${Math.abs(m)} ${m > 0 ? '(beyaz)' : '(siyah)'}`;
-      pct = m > 0 ? 100 : m < 0 ? 0 : (stm === 'w' ? 0 : 100);
-    } else {
-      const cp = line.score * sign;
-      text = `${cp >= 0 ? '+' : ''}${(cp / 100).toFixed(2)}`;
-      pct = 50 + 50 * (2 / (1 + Math.exp(-0.004 * cp)) - 1);
-    }
-    panel.querySelector('.sk-eval-text').textContent = text;
-    panel.querySelector('.sk-eval-fill').style.width = `${pct}%`;
+    const sign = stm === 'w' ? 1 : -1, v = line.score * sign;
+    if (line.scoreType === 'mate') return panel.puan(`Mat ${Math.abs(v)}`, v > 0 ? 100 : 0);
+    panel.puan(`${v > 0 ? '+' : v < 0 ? '−' : ''}${(Math.abs(v) / 100).toFixed(2).replace('.', ',')}`, 100 / (1 + Math.exp(-0.004 * v)));
   }
-
-  const fmtMove = (uci) => uci ? `${uci.slice(0, 2)} → ${uci.slice(2, 4)}${uci[4] ? ' =' + uci[4].toUpperCase() : ''}` : '–';
 
   // ---------- Ana döngü ----------
   function schedule() {
@@ -259,30 +220,35 @@
     if (board.querySelector('.piece.dragging')) return; // taş sürüklenirken bekle
     const { fen, stm, valid } = buildFen(board);
     const me = playerColor(board);
-    const key = `${fen}|${me}|${settings.onlyMyTurn}|${settings.movetime}|${settings.multipv}`;
+    const key = `${settings.motor}|${fen}|${me}|${settings.onlyMyTurn}|${settings.movetime}|${settings.multipv}`;
     if (key === lastKey) return;
     lastKey = key;
-    if (!valid) { clearArrows(); setBest('Tahta okunamadı'); return; }
-    if (settings.onlyMyTurn && stm !== me) { clearArrows(); setBest('Rakibin sırası…'); return; }
+    if (!valid) { clearArrows(); panel.yaz('Tahta okunamadı'); return; }
+    if (settings.onlyMyTurn && stm !== me) { reqId++; clearArrows(); panel.yaz('Rakip düşünüyor'); return; }
 
     const id = ++reqId;
-    setBest('Düşünüyor…');
+    clearArrows();
+    panel.yaz('Düşünüyor');
     let res;
     try {
-      res = await chrome.runtime.sendMessage({ type: 'analyze', id, fen, movetime: settings.movetime, multipv: settings.multipv });
+      res = await chrome.runtime.sendMessage({ type: 'analyze', motor: settings.motor, id, fen, movetime: settings.movetime, multipv: settings.multipv });
     } catch (e) {
-      setBest('Motor hatası: ' + e.message); return;
+      // Eklenti güncellenince eski sayfadaki kopya motora ulaşamaz.
+      panel.yaz('Sayfayı yenile (F5)'); return;
     }
     if (id !== reqId || !settings.enabled) return; // pozisyon değişti, eski sonuç
-    if (!res || res.error) { setBest('Motor hatası'); return; }
-    if (!res.bestmove || res.bestmove === '(none)') { clearArrows(); setBest('Hamle yok (oyun bitti)'); return; }
+    devreKapali = !!(res && res.kapali);
+    panel.kapali(devreKapali);
+    if (devreKapali) return;
+    if (!res || res.error) { panel.yaz('Motor cevap vermedi'); return; }
+    if (!res.bestmove || res.bestmove === '(none)' || res.bestmove === '0000') { panel.yaz('Oyun bitti'); return; }
 
     const lines = res.lines && res.lines.length ? res.lines : [{ pv: [res.bestmove], multipv: 1 }];
     const moves = lines.slice(0, settings.multipv).map((l, i) => ({ uci: l.pv[0], rank: i }));
     if (!moves.length || moves[0].uci !== res.bestmove) moves.unshift({ uci: res.bestmove, rank: 0 });
     const b = getBoard();
     if (b) drawArrows(b, moves.slice(0, 3));
-    setBest(`En iyi: ${fmtMove(res.bestmove)}` + (lines[0] && lines[0].depth ? ` · derinlik ${lines[0].depth}` : ''));
+    panel.hamle(res.bestmove);
     setEval(lines[0], stm);
   }
 
@@ -293,7 +259,7 @@
     // chess.com tek sayfa uygulaması: sayfa değişirse kendini kapat.
     setInterval(() => {
       const ok = isBotPage();
-      if (panel) panel.style.display = ok ? '' : 'none';
+      panel.kok.style.display = ok ? '' : 'none';
       if (!ok) clearArrows();
     }, 1000);
     schedule();

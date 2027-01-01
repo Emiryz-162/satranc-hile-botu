@@ -1,4 +1,6 @@
-// İçerik betiği ile motor (offscreen belge içindeki Web Worker) arasında aracı.
+// İçerik betiği ile iki motor arasında aracı:
+// Stockfish tarayıcının içinde (offscreen belgedeki Web Worker), Devre bilgisayarda (DEVRE-BASLAT.bat) çalışır.
+const DEVRE = 'http://127.0.0.1:8765';
 const OFFSCREEN_URL = 'offscreen.html';
 let creating = null;
 
@@ -18,17 +20,31 @@ async function ensureOffscreen() {
   await creating;
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg && msg.type === 'analyze' && !msg.target) {
-    (async () => {
-      try {
-        await ensureOffscreen();
-        const res = await chrome.runtime.sendMessage({ ...msg, target: 'offscreen' });
-        sendResponse(res);
-      } catch (e) {
-        sendResponse({ error: String(e) });
-      }
-    })();
-    return true; // async cevap
+async function stockfish(msg) {
+  await ensureOffscreen();
+  return chrome.runtime.sendMessage({ ...msg, target: 'offscreen' });
+}
+
+async function devre(yol, veri) {
+  let r;
+  try {
+    r = await fetch(DEVRE + yol, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(veri)
+    });
+  } catch {
+    return { kapali: true };
   }
+  return r.json();
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.target) return;
+  const is = msg.type === 'analyze'
+    ? (msg.motor === 'devre' ? () => devre('/analiz', { fen: msg.fen, movetime: msg.movetime }) : () => stockfish(msg))
+    : msg.type === 'devre-durum' ? () => devre('/durum', {}) : null;
+  if (!is) return;
+  is().then(sendResponse, (e) => sendResponse({ error: String(e && e.message || e) }));
+  return true; // async cevap
 });

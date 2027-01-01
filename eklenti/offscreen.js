@@ -49,7 +49,6 @@ waitReady();
 function analyze({ fen, movetime, multipv }) {
   return new Promise(async (resolve) => {
     if (!ready) await waitReady();
-    engine.postMessage('ucinewgame');
     engine.postMessage(`setoption name MultiPV value ${multipv || 1}`);
     await waitReady();
     current = { resolve, lines: {}, fen };

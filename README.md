@@ -1,26 +1,44 @@
-# Satranç Koçu (Chrome eklentisi, yalnız Chess.com botları)
+# Satranç Koçu
 
-Video için: Chess.com bot oyunlarında Stockfish 19'un en iyi hamlesini tahtada yeşil okla gösterir.
+Chess.com'da **botlara ve eğitmenlere** karşı oynarken en iyi hamleyi tahtada okla gösteren tarayıcı eklentisi. İki motordan birini seçersin:
 
-- **Yalnız** `chess.com/play/computer` (bot) sayfasında çalışır; canlı oyun, bulmaca, analiz sayfalarında hiç yüklenmez.
-- Motor: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19, lite tek iş parçacıklı WASM (GPL-3.0, ücretsiz). Tamamen yerelde çalışır, internete bir şey göndermez.
+- **Stockfish 19**: dünyanın en güçlü satranç motorlarından biri. Eklentinin içinde gelir, kurulum istemez. Oku yeşildir.
+- **Devre 7.0**: Ömer Faruk Tutkun'un yazdığı yerli motor. Bilgisayarında ayrı bir pencerede çalışır (yalnız Windows). Oku turkuazdır.
+
+Yalnız `chess.com/play/computer` ve `chess.com/play/coach` sayfalarında çalışır. Gerçek insanlara karşı oyunda, bulmacada ve analizde açılmaz. Gerçek rakibe karşı motor kullanmak hiledir ve hesabını kapattırır.
 
 ## Kurulum
 1. [ZIP dosyasını indir](https://github.com/Emiryz-162/satranc-hile-botu/archive/refs/heads/main.zip) ve klasöre çıkar.
-2. Chrome'da `chrome://extensions` aç.
-3. Sağ üstten **Geliştirici modu**nu aç.
-4. **Paketlenmemiş öğe yükle**ye bas, çıkardığın `satranc-hile-botu-main` klasörünün **içindeki `eklenti`** klasörünü seç.
-5. chess.com/play/computer'da bir botla oyun başlat; sağ altta "Satranç Koçu" paneli çıkar.
+2. Chrome'da `chrome://extensions`, Opera'da `opera://extensions`, Edge'de `edge://extensions` sayfasını aç.
+3. **Geliştirici modu**nu aç.
+4. **Paketlenmemiş öğe yükle**ye bas ve çıkardığın `satranc-hile-botu-main` klasörünün **içindeki `eklenti`** klasörünü seç.
+5. Chess.com'da bir bot oyunu başlat. Sayfa zaten açıksa F5 ile yenile. Sağ altta "Satranç Koçu" paneli çıkar.
+
+Eski sürümü kullanıyorsan önce onu kaldır, yoksa iki eklenti üst üste ok çizer.
 
 > **"Manifest dosyası eksik veya okunamıyor" hatası alıyorsan** yanlış klasörü seçmişsindir. `satranc-hile-botu-main` klasörünü değil, içindeki `eklenti` klasörünü seç.
 
-## Kullanım
-- Yeşil ok: en iyi hamle. "Öneri: 3" seçilirse sarı ve turuncu oklar 2. ve 3. seçenek.
-- **Alt+K**: aç/kapat (kayıtta hızlı gizlemek için).
-- Süre: motorun hamle başına düşünme süresi (0,3 / 1 / 2 / 4 sn). Botlara karşı 1 sn bol bol yeter.
-- "Yalnız benim sıramda": rakibin sırasında ok çizilmez.
-- Panel başlığından tutup sürüklenebilir.
+## Devre'yi açmak
+1. İndirdiğin klasörde `devre` klasörünü aç, **`DEVRE-BASLAT.bat`** dosyasına çift tıkla.
+2. İlk seferde Devre'yi [resmî sayfasından](https://github.com/OmerFarukTutkun/Devre/releases/tag/v7.0) indirir (31 MB) ve dosyanın resmî sürümle aynı olduğunu kontrol eder.
+3. "Devre 7.0 hazır" yazınca panelden **Devre**'yi seç. Oynarken pencereyi kapatma.
 
-## Bilinen sınırlar
-- Tahtayı chess.com'un sayfa yapısından okur (`wc-chess-board`, `square-XY`). Chess.com sayfayı değiştirirse okuma bozulabilir; panelde "Tahta okunamadı" yazar.
-- Rok hakkı şah/kale başlangıç karesinde mi diye tahmin edilir; şah gidip geri döndüyse motor nadiren yanlış rok önerebilir.
+Windows internetten inen dosya için uyarı gösterebilir. Ne çalıştırdığını görmek istersen `devre.ps1` dosyasını Not Defteri ile açıp okuyabilirsin. Python ya da başka bir program gerekmez.
+
+## Kullanım
+- **Alt+K** okları açar ve kapatır.
+- Ayarlar düğmesinden düşünme süresini ve Stockfish için öneri sayısını değiştirebilirsin. Sarı ve turuncu oklar ikinci ve üçüncü seçenektir. Devre tek öneri verir.
+- Paneli başlığından tutup taşıyabilir, küçültebilirsin. Yerini ve ayarlarını hatırlar.
+
+## Çalışmıyorsa
+- **Panel yok:** sayfayı F5 ile yenile, adresin bot ya da eğitmen sayfası olduğuna bak.
+- **"Devre kapalı":** `DEVRE-BASLAT.bat` penceresi açık değildir.
+- **"Tahta okunamadı":** chess.com sayfasını değiştirmiş olabilir, [buradan haber ver](https://github.com/Emiryz-162/satranc-hile-botu/issues).
+- Rok hakkı, şah ve kalenin yerinden tahmin edilir. Şah gidip geri döndüyse motor nadiren geçersiz bir rok önerebilir.
+
+## Gizlilik
+Hamleler senin bilgisayarında hesaplanır. Eklenti hiçbir yere veri göndermez, Devre penceresi yalnız kendi bilgisayarından gelen isteği kabul eder.
+
+## Motorlar
+- [Stockfish](https://stockfishchess.org/), tarayıcı sürümü [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0, lisans metni `eklenti/engine/Copying.txt`)
+- [Devre](https://github.com/OmerFarukTutkun/Devre) (GPL-3.0), bu depoda dağıtılmaz, kendi sayfasından indirilir
